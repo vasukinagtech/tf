@@ -1,17 +1,9 @@
-output "authenticated_domain_identity" {
-  description = "Identity returned by Databricks for the OIDC-authenticated Domain run."
+output "domain_oidc_probe" {
+  description = "Read-only proof of account-level OIDC provider configuration."
   value = {
-    id             = data.databricks_service_principal.domain_sp.id
-    application_id = data.databricks_service_principal.domain_sp.application_id
-    display_name   = data.databricks_service_principal.domain_sp.display_name
-  }
-}
-
-output "bootstrap_boundary" {
-  description = "Resources handed to the Domain execution stage."
-  value = {
-    group_id     = data.databricks_group.domain_governance.id
-    group_name   = data.databricks_group.domain_governance.display_name
-    metastore_id = data.databricks_current_metastore.this.id
+    account_id               = data.databricks_current_config.domain.account_id
+    account_host             = data.databricks_current_config.domain.host
+    authentication_type      = data.databricks_current_config.domain.auth_type
+    domain_sp_application_id = var.domain_service_principal_application_id
   }
 }

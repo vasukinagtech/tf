@@ -2,32 +2,20 @@ data "tfe_github_app_installation" "github" {
   name = var.tfe_github_app_owner
 }
 
-# DATABRICKS_ACCOUNT_ID is already supplied to the provider by the HCP
-# environment variable set. Only a human-readable workspace name is needed.
-data "databricks_mws_workspaces" "all" {
+# Reads the account ID already supplied through DATABRICKS_ACCOUNT_ID.
+# It avoids duplicating that value as a Terraform input.
+data "databricks_current_config" "account" {
   provider = databricks.account
+  cloud    = "aws"
 }
 
-locals {
-  databricks_workspace_id = data.databricks_mws_workspaces.all.ids[var.databricks_workspace_name]
-}
-
-# Resolve the existing account metastore without requiring its UUID. If the
-# account has multiple metastores, databricks_metastore_name selects one.
-data "databricks_metastores" "all" {
-  provider = databricks.account
-}
-
-locals {
-  databricks_metastore_id = var.databricks_metastore_name == null ? one(values(data.databricks_metastores.all.ids)) : data.databricks_metastores.all.ids[var.databricks_metastore_name]
-}
-
+# Dedicated HCP Terraform workspace that will execute the next Domain stage.
 resource "tfe_workspace" "domain_execution" {
   name         = var.domain_execution_workspace_name
   organization = var.tfe_organization
   project_id   = var.execution_project_id
 
-  description           = "Domain execution workspace. GitHub supplies code; HCP workload identity authenticates it as the Domain SP."
+  description           = "Account-level Domain execution workspace authenticated as the Databricks Domain SP through OIDC."
   auto_apply            = false
   queue_all_runs        = true
   file_triggers_enabled = true
@@ -41,6 +29,7 @@ resource "tfe_workspace" "domain_execution" {
   }
 }
 
+# The only Databricks object created by this bootstrap stage.
 resource "databricks_service_principal" "domain" {
   provider = databricks.account
 
@@ -48,61 +37,8 @@ resource "databricks_service_principal" "domain" {
   disable_as_user_deletion = false
 }
 
-# Account-level governance group containing the Domain SP.
-resource "databricks_group" "domain_governance" {
-  provider = databricks.account
-
-  display_name = var.domain_governance_group_name
-}
-
-resource "databricks_group_member" "domain_service_principal" {
-  provider = databricks.account
-
-  group_id  = databricks_group.domain_governance.id
-  member_id = databricks_service_principal.domain.id
-}
-
-# USER gives the Domain SP basic access to this one existing workspace. It is
-# deliberately not a workspace admin and not an account admin.
-resource "databricks_mws_permission_assignment" "domain_workspace_user" {
-  provider = databricks.account
-
-  workspace_id = local.databricks_workspace_id
-  principal_id = databricks_service_principal.domain.id
-  permissions  = ["USER"]
-}
-
-# Bootstrap creates/manages the relationship between the existing workspace
-# and existing metastore; neither underlying object is recreated for this POC.
-resource "databricks_metastore_assignment" "domain_workspace" {
-  provider = databricks.account
-
-  workspace_id = local.databricks_workspace_id
-  metastore_id = local.databricks_metastore_id
-}
-
-# Singular-principal grant: manages only this Domain group and does not replace
-# grants belonging to other principals on the metastore.
-resource "databricks_grant" "domain_metastore_creation" {
-  provider = databricks.account
-
-  metastore  = local.databricks_metastore_id
-  principal  = databricks_group.domain_governance.display_name
-  privileges = var.domain_metastore_privileges
-
-  provider_config {
-    workspace_id = local.databricks_workspace_id
-  }
-
-  depends_on = [
-    databricks_group_member.domain_service_principal,
-    databricks_mws_permission_assignment.domain_workspace_user,
-    databricks_metastore_assignment.domain_workspace,
-  ]
-}
-
-# Bind the Domain SP to this one HCP Terraform workspace. The generated HCP
-# token must contain this exact terraform_workspace_id claim.
+# Trust only the workload identity token issued to the newly created HCP
+# Terraform workspace. This creates authentication, not extra authorization.
 resource "databricks_service_principal_federation_policy" "domain_execution" {
   provider = databricks.account
 
@@ -120,14 +56,17 @@ resource "databricks_service_principal_federation_policy" "domain_execution" {
 
 locals {
   domain_execution_environment = {
+    DATABRICKS_ACCOUNT_ID          = data.databricks_current_config.account.account_id
     DATABRICKS_AUTH_TYPE           = "env-oidc"
     DATABRICKS_CLIENT_ID           = databricks_service_principal.domain.application_id
-    DATABRICKS_HOST                = trimsuffix(var.databricks_workspace_url, "/")
+    DATABRICKS_HOST                = "https://accounts.cloud.databricks.com"
     DATABRICKS_OIDC_TOKEN_ENV      = "TFC_WORKLOAD_IDENTITY_TOKEN"
     TFC_WORKLOAD_IDENTITY_AUDIENCE = "databricks"
   }
 }
 
+# The next-stage workspace receives everything required for account-level
+# Databricks OIDC authentication. No Databricks secret is created or stored.
 resource "tfe_variable" "domain_execution_environment" {
   for_each = local.domain_execution_environment
 
@@ -136,18 +75,9 @@ resource "tfe_variable" "domain_execution_environment" {
   key          = each.key
   value        = each.value
   sensitive    = false
-  description  = "Managed by domain-bootstrap for Databricks OIDC authentication."
+  description  = "Managed by domain-bootstrap for Domain SP OIDC authentication."
 
   depends_on = [databricks_service_principal_federation_policy.domain_execution]
-}
-
-resource "tfe_variable" "domain_governance_group_name" {
-  workspace_id = tfe_workspace.domain_execution.id
-  category     = "terraform"
-  key          = "domain_governance_group_name"
-  value        = var.domain_governance_group_name
-  sensitive    = false
-  description  = "Governance group delegated to the Domain SP."
 }
 
 resource "tfe_variable" "domain_service_principal_application_id" {
@@ -156,5 +86,5 @@ resource "tfe_variable" "domain_service_principal_application_id" {
   key          = "domain_service_principal_application_id"
   value        = databricks_service_principal.domain.application_id
   sensitive    = false
-  description  = "Application ID used by the Domain stage to read back its own account identity."
+  description  = "Application ID of the Domain SP created by domain-bootstrap."
 }

@@ -1,74 +1,42 @@
-# Domain MVP — VCS-triggered execution with Databricks OIDC
+# Domain identity bootstrap MVP
 
-The existing Databricks workspace is selected by name. Its numeric ID and the
-existing account metastore are discovered through Databricks APIs. Bootstrap
-then creates/manages their assignment. This MVP creates no AWS resources and
-no Databricks compute.
+This root does not create AWS resources, a Databricks workspace, a metastore,
+catalogs, or schemas. It establishes only the identity and HCP Terraform
+execution boundary required for the next Domain stage.
 
-## Pipeline/stage 1: `domain-bootstrap`
+## `domain-bootstrap` workspace
 
-The existing VCS-connected `domain-bootstrap` HCP workspace runs as the
-Platform Account SP and creates:
+The existing HCP Terraform bootstrap workspace runs as the Databricks Admin SP
+and creates, in order:
 
-1. the Databricks Domain SP;
-2. the Domain governance account group and membership;
-3. the Domain SP `USER` assignment to the existing Databricks workspace;
-4. the assignment of the existing metastore to that workspace;
-5. the five required metastore creation privileges for the Domain group;
-6. the HCP workspace `domain-execution`;
-7. the VCS connection from `domain-execution` to `vasukinagtech/tf`;
-8. the working directory `domain-execution` on branch `main`;
-9. the workspace-specific Databricks OIDC federation policy;
-10. all OIDC and Terraform variables required by the execution stage.
+1. the HCP Terraform `domain-execution` workspace connected to this repository;
+2. the Databricks Domain SP;
+3. an OIDC federation policy restricted to the exact HCP workspace ID;
+4. the environment variables required for that workspace to authenticate as
+   the Domain SP against the Databricks account endpoint.
 
-Required bootstrap inputs:
-
-```hcl
-databricks_workspace_name = "workspace"
-databricks_workspace_url = "https://dbc-....cloud.databricks.com"
-```
-
-If the account has multiple metastores, also set:
-
-```hcl
-databricks_metastore_name = "<existing-metastore-name>"
-```
-
-`DATABRICKS_ACCOUNT_ID` remains an environment variable in the existing HCP
-project/workspace variable set. It authenticates the account provider and is
-not duplicated as a Terraform input. `databricks_workspace_url` is retained
-because the Databricks workspace-list data source exposes name-to-ID mappings,
-but does not expose the URL of a pre-existing workspace.
-
-Optional overrides:
-
-```hcl
-execution_project_id               = "prj-..."
-tfe_github_app_owner               = "vasukinagtech"
-tfe_vcs_repository                 = "vasukinagtech/tf"
-tfe_vcs_branch                     = "main"
-domain_execution_working_directory = "domain-execution"
-```
-
-## Pipeline/stage 2: `domain-execution`
-
-The execution code lives in this repository layout:
+The bootstrap workspace receives these environment variables from its existing
+project/workspace variable set:
 
 ```text
-vasukinagtech/tf
-└── domain-execution/
-    ├── versions.tf
-    ├── providers.tf
-    ├── variables.tf
-    ├── main.tf
-    └── outputs.tf
+DATABRICKS_ACCOUNT_ID
+DATABRICKS_AUTH_TYPE=env-oidc
+DATABRICKS_CLIENT_ID=<Admin-SP-application-id>
+DATABRICKS_HOST=https://accounts.cloud.databricks.com
+DATABRICKS_OIDC_TOKEN_ENV=TFC_WORKLOAD_IDENTITY_TOKEN
+TFC_WORKLOAD_IDENTITY_AUDIENCE=databricks
+TFE_TOKEN=<HCP-token-authorized-to-create-workspaces>
 ```
 
-After bootstrap creates the workspace, HCP Terraform watches that directory.
-A commit that changes `domain-execution/` automatically queues a run in the
-`domain-execution` workspace. HCP clones the repository, changes to the working
-directory, generates the workload identity token, and runs Terraform as the
-Domain SP.
+No Databricks Terraform input variables are required.
 
-There is no configuration-version API upload, desktop `terraform apply`, or
-Databricks client secret in this path.
+## `domain-execution` workspace
+
+Bootstrap creates this workspace with repository working directory
+`domain-execution`. It injects the same account host/account ID plus the newly
+created Domain SP application ID and HCP workload-identity settings.
+
+The checked-in next-stage root performs a read-only authentication probe. Add
+the later Domain resources there only after deciding their delegated account or
+Unity Catalog permissions. Federation proves identity; it does not grant the
+Domain SP account-admin authority.

@@ -11,7 +11,7 @@ output "domain_execution_workspace" {
 }
 
 output "domain_service_principal" {
-  description = "Databricks Domain SP identity. The application_id is the OIDC client ID."
+  description = "Domain SP created for the next-stage Domain pipeline."
   value = {
     id             = databricks_service_principal.domain.id
     application_id = databricks_service_principal.domain.application_id
@@ -19,21 +19,8 @@ output "domain_service_principal" {
   }
 }
 
-output "domain_governance" {
-  description = "Bootstrap resources delegated to the Domain SP."
-  value = {
-    group_id       = databricks_group.domain_governance.id
-    group_name     = databricks_group.domain_governance.display_name
-    workspace_name = var.databricks_workspace_name
-    workspace_id   = local.databricks_workspace_id
-    metastore_id   = local.databricks_metastore_id
-    privileges     = sort(tolist(var.domain_metastore_privileges))
-    workspace_role = "USER"
-  }
-}
-
 output "domain_federation_policy" {
-  description = "Workspace-scoped trust created between HCP Terraform and the Domain SP."
+  description = "Workspace-scoped trust between HCP Terraform and the Domain SP."
   value = {
     policy_id         = databricks_service_principal_federation_policy.domain_execution.policy_id
     subject_claim     = "terraform_workspace_id"

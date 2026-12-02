@@ -1,12 +1,7 @@
-databricks_workspace_name = "workspace"
-databricks_workspace_url = "https://dbc-example.cloud.databricks.com"
-# databricks_metastore_name = "existing-metastore-name" # Required only when the account has multiple metastores.
+# The bootstrap requires no Databricks workspace, metastore, or AWS inputs.
+# Override only when the HCP/GitHub names differ from the defaults.
 
-# Optional: put domain-execution in the execution project instead of Default Project.
-# execution_project_id = "prj-xxxxxxxxxxxxxxxx"
-
-# VCS defaults shown explicitly for clarity.
-tfe_github_app_owner               = "vasukinagtech"
-tfe_vcs_repository                 = "vasukinagtech/tf"
-tfe_vcs_branch                     = "main"
-domain_execution_working_directory = "domain-execution"
+# execution_project_id                  = "prj-..."
+# domain_execution_workspace_name       = "domain-execution"
+# domain_service_principal_name         = "domain-poc-sp"
+# domain_execution_working_directory    = "domain-execution"

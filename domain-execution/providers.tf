@@ -1,5 +1,6 @@
-# All authentication inputs are written into this HCP workspace by the
-# domain-bootstrap stage. No Databricks secret is stored here.
+# Authentication comes entirely from environment variables written by the
+# domain-bootstrap workspace. This is account-level, not workspace-level.
 provider "databricks" {
-  alias = "workspace"
+  alias = "account"
+  host  = "https://accounts.cloud.databricks.com"
 }
