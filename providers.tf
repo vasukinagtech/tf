@@ -7,7 +7,6 @@ provider "tfe" {
 # Databricks authentication is supplied by the existing Admin SP OIDC
 # environment variables attached to the domain-bootstrap workspace/project.
 provider "databricks" {
-  alias      = "account"
-  host       = "https://accounts.cloud.databricks.com"
-  account_id = var.databricks_account_id
+  alias = "account"
+  host  = "https://accounts.cloud.databricks.com"
 }

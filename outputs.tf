@@ -24,8 +24,9 @@ output "domain_governance" {
   value = {
     group_id       = databricks_group.domain_governance.id
     group_name     = databricks_group.domain_governance.display_name
-    workspace_id   = var.databricks_workspace_id
-    metastore_id   = var.databricks_metastore_id
+    workspace_name = var.databricks_workspace_name
+    workspace_id   = local.databricks_workspace_id
+    metastore_id   = local.databricks_metastore_id
     privileges     = sort(tolist(var.domain_metastore_privileges))
     workspace_role = "USER"
   }

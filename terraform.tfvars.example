@@ -1,7 +1,6 @@
-databricks_account_id    = "00000000-0000-0000-0000-000000000000"
-databricks_workspace_id  = 1234567890123456
+databricks_workspace_name = "workspace"
 databricks_workspace_url = "https://dbc-example.cloud.databricks.com"
-databricks_metastore_id  = "00000000-0000-0000-0000-000000000000"
+# databricks_metastore_name = "existing-metastore-name" # Required only when the account has multiple metastores.
 
 # Optional: put domain-execution in the execution project instead of Default Project.
 # execution_project_id = "prj-xxxxxxxxxxxxxxxx"

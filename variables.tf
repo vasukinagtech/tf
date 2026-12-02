@@ -1,11 +1,7 @@
-variable "databricks_account_id" {
-  description = "Databricks account ID managed by the Admin SP."
+variable "databricks_workspace_name" {
+  description = "Name of the existing Databricks workspace. Bootstrap resolves its numeric ID from the account API."
   type        = string
-}
-
-variable "databricks_workspace_id" {
-  description = "Existing serverless Databricks workspace ID assigned to the Domain SP."
-  type        = number
+  default     = "workspace"
 }
 
 variable "databricks_workspace_url" {
@@ -18,9 +14,11 @@ variable "databricks_workspace_url" {
   }
 }
 
-variable "databricks_metastore_id" {
-  description = "Unity Catalog metastore assigned to the existing workspace."
+variable "databricks_metastore_name" {
+  description = "Optional existing metastore name. When null, bootstrap requires exactly one metastore in the account."
   type        = string
+  default     = null
+  nullable    = true
 }
 
 variable "tfe_organization" {

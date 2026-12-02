@@ -12,3 +12,9 @@ data "databricks_group" "domain_governance" {
 
   display_name = var.domain_governance_group_name
 }
+
+# Read proof that the OIDC-authenticated Domain SP reached its assigned
+# workspace and Unity Catalog metastore without copied workspace/metastore IDs.
+data "databricks_current_metastore" "this" {
+  provider = databricks.workspace
+}

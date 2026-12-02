@@ -2,6 +2,26 @@ data "tfe_github_app_installation" "github" {
   name = var.tfe_github_app_owner
 }
 
+# DATABRICKS_ACCOUNT_ID is already supplied to the provider by the HCP
+# environment variable set. Only a human-readable workspace name is needed.
+data "databricks_mws_workspaces" "all" {
+  provider = databricks.account
+}
+
+locals {
+  databricks_workspace_id = data.databricks_mws_workspaces.all.ids[var.databricks_workspace_name]
+}
+
+# Resolve the existing account metastore without requiring its UUID. If the
+# account has multiple metastores, databricks_metastore_name selects one.
+data "databricks_metastores" "all" {
+  provider = databricks.account
+}
+
+locals {
+  databricks_metastore_id = var.databricks_metastore_name == null ? one(values(data.databricks_metastores.all.ids)) : data.databricks_metastores.all.ids[var.databricks_metastore_name]
+}
+
 resource "tfe_workspace" "domain_execution" {
   name         = var.domain_execution_workspace_name
   organization = var.tfe_organization
@@ -47,18 +67,18 @@ resource "databricks_group_member" "domain_service_principal" {
 resource "databricks_mws_permission_assignment" "domain_workspace_user" {
   provider = databricks.account
 
-  workspace_id = var.databricks_workspace_id
+  workspace_id = local.databricks_workspace_id
   principal_id = databricks_service_principal.domain.id
   permissions  = ["USER"]
 }
 
-# The workspace exists already; bootstrap owns the link to the selected UC
-# metastore. Import this resource first if the assignment already exists.
+# Bootstrap creates/manages the relationship between the existing workspace
+# and existing metastore; neither underlying object is recreated for this POC.
 resource "databricks_metastore_assignment" "domain_workspace" {
   provider = databricks.account
 
-  workspace_id = var.databricks_workspace_id
-  metastore_id = var.databricks_metastore_id
+  workspace_id = local.databricks_workspace_id
+  metastore_id = local.databricks_metastore_id
 }
 
 # Singular-principal grant: manages only this Domain group and does not replace
@@ -66,12 +86,12 @@ resource "databricks_metastore_assignment" "domain_workspace" {
 resource "databricks_grant" "domain_metastore_creation" {
   provider = databricks.account
 
-  metastore  = var.databricks_metastore_id
+  metastore  = local.databricks_metastore_id
   principal  = databricks_group.domain_governance.display_name
   privileges = var.domain_metastore_privileges
 
   provider_config {
-    workspace_id = var.databricks_workspace_id
+    workspace_id = local.databricks_workspace_id
   }
 
   depends_on = [
@@ -128,42 +148,6 @@ resource "tfe_variable" "domain_governance_group_name" {
   value        = var.domain_governance_group_name
   sensitive    = false
   description  = "Governance group delegated to the Domain SP."
-}
-
-resource "tfe_variable" "databricks_account_id" {
-  workspace_id = tfe_workspace.domain_execution.id
-  category     = "terraform"
-  key          = "databricks_account_id"
-  value        = var.databricks_account_id
-  sensitive    = false
-  description  = "Databricks account ID consumed by the Domain execution provider."
-}
-
-resource "tfe_variable" "databricks_workspace_id" {
-  workspace_id = tfe_workspace.domain_execution.id
-  category     = "terraform"
-  key          = "databricks_workspace_id"
-  value        = tostring(var.databricks_workspace_id)
-  sensitive    = false
-  description  = "Existing serverless Databricks workspace managed by this Domain."
-}
-
-resource "tfe_variable" "databricks_workspace_url" {
-  workspace_id = tfe_workspace.domain_execution.id
-  category     = "terraform"
-  key          = "databricks_workspace_url"
-  value        = trimsuffix(var.databricks_workspace_url, "/")
-  sensitive    = false
-  description  = "Workspace endpoint used by the Domain Databricks provider."
-}
-
-resource "tfe_variable" "databricks_metastore_id" {
-  workspace_id = tfe_workspace.domain_execution.id
-  category     = "terraform"
-  key          = "databricks_metastore_id"
-  value        = var.databricks_metastore_id
-  sensitive    = false
-  description  = "Unity Catalog metastore delegated to the Domain group."
 }
 
 resource "tfe_variable" "domain_service_principal_application_id" {

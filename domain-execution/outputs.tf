@@ -10,10 +10,8 @@ output "authenticated_domain_identity" {
 output "bootstrap_boundary" {
   description = "Resources handed to the Domain execution stage."
   value = {
-    group_id      = data.databricks_group.domain_governance.id
-    group_name    = data.databricks_group.domain_governance.display_name
-    workspace_id  = var.databricks_workspace_id
-    workspace_url = var.databricks_workspace_url
-    metastore_id  = var.databricks_metastore_id
+    group_id     = data.databricks_group.domain_governance.id
+    group_name   = data.databricks_group.domain_governance.display_name
+    metastore_id = data.databricks_current_metastore.this.id
   }
 }
