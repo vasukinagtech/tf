@@ -22,7 +22,7 @@ resource "tfe_workspace" "tokenless_probe" {
   execution_mode = "remote"
   auto_apply     = false
 
-  tags = ["poc", "tokenlessauthtest"]
+
 }
 
 output "tokenless_probe_workspace_id" {
