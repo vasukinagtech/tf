@@ -18,7 +18,7 @@ provider "tfe" {
 
 resource "tfe_workspace" "tokenless_probe" {
   name         = "tokenless-workspace-probe"
-  organization = "vasukingatech"
+  organization = "vasukinagtech"
 
   description = "Workspace creation POC."
   auto_apply  = false
