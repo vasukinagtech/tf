@@ -1,0 +1,13 @@
+databricks_account_id    = "00000000-0000-0000-0000-000000000000"
+databricks_workspace_id  = 1234567890123456
+databricks_workspace_url = "https://dbc-example.cloud.databricks.com"
+databricks_metastore_id  = "00000000-0000-0000-0000-000000000000"
+
+# Optional: put domain-execution in the execution project instead of Default Project.
+# execution_project_id = "prj-xxxxxxxxxxxxxxxx"
+
+# VCS defaults shown explicitly for clarity.
+tfe_github_app_owner               = "vasukinagtech"
+tfe_vcs_repository                 = "vasukinagtech/tf"
+tfe_vcs_branch                     = "main"
+domain_execution_working_directory = "domain-execution"
