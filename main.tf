@@ -15,7 +15,6 @@ sensitive = true
 # Authentication is supplied through the TFE_TOKEN environment variable.
 provider "tfe" {
   hostname = "app.terraform.io"
-  token    = var.token1
 }
 
 data "tfe_organization" "target" {
