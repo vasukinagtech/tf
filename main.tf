@@ -8,7 +8,7 @@ terraform {
     }
   }
 }
-variable token1 {
+variable token1 { 
  type = any
 }
 # Authentication is supplied through the TFE_TOKEN environment variable.
