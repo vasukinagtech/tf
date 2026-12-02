@@ -23,10 +23,7 @@ resource "tfe_workspace" "tokenless_probe" {
   description = "Workspace creation POC."
   auto_apply  = false
 }
-output "validated_organization" {
-  description = "Organization successfully read using the explicitly bound token."
-  value       = data.tfe_organization.target.name
-}
+
 
 output "tokenless_probe_workspace_id" {
   description = "Workspace ID when the tokenless creation probe succeeds."
