@@ -16,6 +16,7 @@ output "domain_service_principal" {
     id             = databricks_service_principal.domain.id
     application_id = databricks_service_principal.domain.application_id
     display_name   = databricks_service_principal.domain.display_name
+    account_admin  = var.domain_poc_grant_account_admin
   }
 }
 

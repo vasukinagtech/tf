@@ -37,6 +37,18 @@ resource "databricks_service_principal" "domain" {
   disable_as_user_deletion = false
 }
 
+# POC authorization only. OIDC federation proves identity but grants no
+# authority. Account admin permits the Domain SP to perform the requested
+# account-level create/read test. Replace this with delegated permissions in
+# the production design.
+resource "databricks_service_principal_role" "domain_account_admin" {
+  count    = var.domain_poc_grant_account_admin ? 1 : 0
+  provider = databricks.account
+
+  service_principal_id = databricks_service_principal.domain.id
+  role                 = "account_admin"
+}
+
 # Trust only the workload identity token issued to the newly created HCP
 # Terraform workspace. This creates authentication, not extra authorization.
 resource "databricks_service_principal_federation_policy" "domain_execution" {
@@ -77,7 +89,10 @@ resource "tfe_variable" "domain_execution_environment" {
   sensitive    = false
   description  = "Managed by domain-bootstrap for Domain SP OIDC authentication."
 
-  depends_on = [databricks_service_principal_federation_policy.domain_execution]
+  depends_on = [
+    databricks_service_principal_federation_policy.domain_execution,
+    databricks_service_principal_role.domain_account_admin,
+  ]
 }
 
 resource "tfe_variable" "domain_service_principal_application_id" {

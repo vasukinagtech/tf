@@ -5,3 +5,4 @@
 # domain_execution_workspace_name       = "domain-execution"
 # domain_service_principal_name         = "domain-poc-sp"
 # domain_execution_working_directory    = "domain-execution"
+# domain_poc_grant_account_admin         = true # POC only; replace with delegated permissions.

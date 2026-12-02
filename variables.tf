@@ -46,3 +46,9 @@ variable "domain_service_principal_name" {
   type        = string
   default     = "domain-poc-sp"
 }
+
+variable "domain_poc_grant_account_admin" {
+  description = "Temporarily grant the Domain SP account_admin so the POC can create an account-level object. Disable after delegation is designed."
+  type        = bool
+  default     = true
+}
