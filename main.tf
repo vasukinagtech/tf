@@ -8,10 +8,7 @@ terraform {
     }
   }
 }
-variable token1 { 
- type = any
-sensitive = true
-}
+
 # Authentication is supplied through the TFE_TOKEN environment variable.
 provider "tfe" {
   hostname = "app.terraform.io"
