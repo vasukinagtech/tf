@@ -12,17 +12,11 @@ terraform {
 # environment variable. Never place the token in this configuration or state.
 provider "tfe" {}
 
-data "tfe_project" "dev_asns" {
-  name         = "dev-ASNs"
-  organization = "vasukingatech"
-}
-
 resource "tfe_workspace" "tokenless_probe" {
   name         = "tokenless-workspace-probe"
   organization = "vasukingatech"
-  project_id   = data.tfe_project.dev_asns.id
 
-  description = "Disposable POC created by domain-bootstrap to test tokenless TFE provider access."
+  description = "Disposable POC used to verify organization-token workspace creation in the Default Project."
   auto_apply  = false
 }
 
