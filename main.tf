@@ -7,7 +7,7 @@ terraform {
       version = "~> 0.84"
     }
   }
-}
+} 
 
 # Authentication is supplied through the TFE_TOKEN environment variable.
 provider "tfe" {
